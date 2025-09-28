@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Калькулятор общих расходов</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease-in-out, opacity 0.2s ease-in-out;
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-color: #9ca3af;
+        }
+        .btn-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background-color: #4338ca;
+        }
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover:not(:disabled) {
+             background-color: #4b5563;
+        }
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+        }
+         .btn-danger:hover {
+            background-color: #dc2626;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <main class="max-w-7xl mx-auto space-y-8">
+        <header class="text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Калькулятор общих расходов</h1>
+            <p class="text-lg text-gray-600 mt-2">Разделите счет с друзьями</p>
+            <p class="text-sm text-red-600 mt-2 font-semibold">Внимание: данные сбрасываются при обновлении страницы!</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <div class="lg:col-span-1 space-y-8">
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Участники</h2>
+                    <form id="add-participant-form" class="flex gap-2">
+                        <input type="text" id="participant-name" placeholder="Введите имя" required class="flex-grow block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                        <button type="submit" class="btn btn-primary !px-4">Добавить</button>
+                    </form>
+                    <div id="participants-list" class="mt-4 space-y-2"></div>
+                </div>
+
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Добавить расход</h2>
+                    <fieldset id="expense-fieldset" disabled>
+                        <form id="expense-form" class="space-y-4">
+                            <div id="form-error" class="hidden p-3 rounded-md bg-red-50 text-red-600 text-sm"></div>
+                            <div id="expense-placeholder" class="text-center p-4 bg-gray-50 rounded-md text-gray-500">Сначала добавьте участников</div>
+                            <div id="expense-fields" class="hidden space-y-4">
+                                <div>
+                                    <label for="description" class="block text-sm font-medium text-gray-700">Название расхода</label>
+                                    <input type="text" id="description" placeholder="Например, ужин" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                                </div>
+                                <div>
+                                    <label for="amount" class="block text-sm font-medium text-gray-700">Сумма (₽)</label>
+                                    <input type="number" id="amount" min="0.01" step="0.01" placeholder="1000" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2">
+                                </div>
+                                <div>
+                                    <label for="paidBy" class="block text-sm font-medium text-gray-700">Кто заплатил?</label>
+                                    <select id="paidBy" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm p-2"></select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700">Кто участвовал?</label>
+                                    <div id="participants-checkboxes" class="mt-2 space-y-2 max-h-60 overflow-y-auto p-2 border rounded-md"></div>
+                                    <div class="mt-2 flex gap-4">
+                                        <button type="button" id="select-all" class="text-sm text-indigo-600 hover:underline">Выбрать всех</button>
+                                        <button type="button" id="deselect-all" class="text-sm text-indigo-600 hover:underline">Снять всех</button>
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-full">Добавить</button>
+                            </div>
+                        </form>
+                    </fieldset>
+                </div>
+            </div>
+
+            <div class="lg:col-span-2 space-y-8">
+                <div class="card">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                         <h2 class="text-xl font-bold text-gray-800">Итого: кто кому должен</h2>
+                         <button id="export-report-btn" class="btn btn-secondary !py-2 !px-3 text-sm" disabled>Экспорт отчета</button>
+                    </div>
+                    <div id="results" class="space-y-3"></div>
+                </div>
+                <div class="card">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 border-b pb-2">Список всех расходов</h2>
+                    <div id="expenses-list" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно для отчета -->
+    <div id="report-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-2xl max-h-[90vh] flex flex-col">
+            <h3 class="text-xl font-bold mb-4 text-gray-800">Итоговый отчет по расходам</h3>
+            <div class="overflow-y-auto flex-grow bg-gray-50 p-4 rounded border">
+                <pre id="report-content" class="text-sm whitespace-pre-wrap font-mono"></pre>
+            </div>
+            <div class="mt-6 flex justify-end gap-3">
+                <button id="copy-report-btn" class="btn btn-primary">Копировать</button>
+                <button id="close-modal-btn" class="btn bg-gray-200 text-gray-800 hover:bg-gray-300">Закрыть</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            let expenses = [];
+            let participants = [];
+
+            // DOM Elements
+            const addParticipantForm = document.getElementById('add-participant-form');
+            const participantNameInput = document.getElementById('participant-name');
+            const participantsListDiv = document.getElementById('participants-list');
+            const expenseFieldset = document.getElementById('expense-fieldset');
+            const expensePlaceholder = document.getElementById('expense-placeholder');
+            const expenseFields = document.getElementById('expense-fields');
+            const expenseForm = document.getElementById('expense-form');
+            const paidBySelect = document.getElementById('paidBy');
+            const participantsCheckboxesDiv = document.getElementById('participants-checkboxes');
+            const expensesListDiv = document.getElementById('expenses-list');
+            const resultsDiv = document.getElementById('results');
+            const exportReportBtn = document.getElementById('export-report-btn');
+            const reportModal = document.getElementById('report-modal');
+            const reportContent = document.getElementById('report-content');
+            const copyReportBtn = document.getElementById('copy-report-btn');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+
+            function updateUI() {
+                renderParticipantsList();
+                renderParticipantSelectors();
+                renderExpenses();
+                calculateAndRenderDebts();
+                toggleExpenseForm();
+            }
+            
+            function toggleExpenseForm() {
+                if (participants.length > 0) {
+                    expenseFieldset.disabled = false;
+                    expensePlaceholder.classList.add('hidden');
+                    expenseFields.classList.remove('hidden');
+                } else {
+                    expenseFieldset.disabled = true;
+                    expensePlaceholder.classList.remove('hidden');
+                    expenseFields.classList.add('hidden');
+                }
+            }
+
+            function renderParticipantsList() {
+                participantsListDiv.innerHTML = participants.map(name => `
+                    <div class="flex items-center justify-between bg-gray-100 p-2 rounded-md">
+                        <span class="text-gray-800">${name}</span>
+                        <button data-name="${name}" class="text-red-500 hover:text-red-700 delete-participant-btn" title="Удалить участника">&times;</button>
+                    </div>
+                `).join('');
+            }
+
+            function selectAllParticipantsCheckboxes() {
+                document.querySelectorAll('#participants-checkboxes input[type="checkbox"]').forEach(cb => cb.checked = true);
+            }
+
+            function renderParticipantSelectors() {
+                paidBySelect.innerHTML = participants.map(p => `<option value="${p}">${p}</option>`).join('');
+                participantsCheckboxesDiv.innerHTML = participants.map(p => `
+                    <div class="flex items-center">
+                        <input type="checkbox" id="person-${p.replace(/\s/g, '-')}" value="${p}" class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                        <label for="person-${p.replace(/\s/g, '-')}" class="ml-2 block text-sm text-gray-900">${p}</label>
+                    </div>
+                `).join('');
+                if (participants.length > 0) selectAllParticipantsCheckboxes();
+            }
+
+            function renderExpenses() {
+                exportReportBtn.disabled = expenses.length === 0;
+                if (expenses.length === 0) {
+                    expensesListDiv.innerHTML = '<p class="text-gray-500">Расходов пока нет.</p>';
+                    return;
+                }
+                expensesListDiv.innerHTML = expenses.map(e => `
+                    <div class="p-4 border rounded-lg flex justify-between items-start gap-4 hover:bg-gray-50">
+                        <div>
+                            <p class="font-semibold text-gray-800">${e.description}</p>
+                            <p class="text-sm text-gray-600">Заплатил: ${e.paidBy} - ${e.amount.toFixed(2)} ₽</p>
+                            <p class="text-xs text-gray-500 mt-1">Участники: ${e.participants.join(', ')}</p>
+                        </div>
+                        <button data-id="${e.id}" class="btn btn-danger !p-2 text-xs delete-expense-btn" title="Удалить расход">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16"><path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5m3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0z"/><path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4zM2.5 3h11V2h-11z"/></svg>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            function calculateAndRenderDebts() {
+                if (expenses.length === 0) {
+                    resultsDiv.innerHTML = '<p class="text-gray-500">Добавьте расходы, чтобы увидеть расчеты.</p>';
+                    return;
+                }
+                const balances = participants.reduce((acc, p) => ({ ...acc, [p]: 0 }), {});
+                expenses.forEach(e => {
+                    if (e.participants.length > 0) {
+                        balances[e.paidBy] += e.amount;
+                        const share = e.amount / e.participants.length;
+                        e.participants.forEach(p => { balances[p] -= share; });
+                    }
+                });
+                const debtors = [], creditors = [];
+                Object.keys(balances).forEach(p => {
+                    if (balances[p] < -0.01) debtors.push({ person: p, amount: balances[p] });
+                    if (balances[p] > 0.01) creditors.push({ person: p, amount: balances[p] });
+                });
+                const transactions = [];
+                while (debtors.length > 0 && creditors.length > 0) {
+                    const debtor = debtors[0], creditor = creditors[0];
+                    const amount = Math.min(-debtor.amount, creditor.amount);
+                    transactions.push({ from: debtor.person, to: creditor.person, amount });
+                    debtor.amount += amount;
+                    creditor.amount -= amount;
+                    if (Math.abs(debtor.amount) < 0.01) debtors.shift();
+                    if (Math.abs(creditor.amount) < 0.01) creditors.shift();
+                }
+                if (transactions.length === 0) {
+                     resultsDiv.innerHTML = '<p class="text-green-600 font-semibold text-lg">🎉 Все в расчете!</p>';
+                } else {
+                     resultsDiv.innerHTML = transactions.map(t => `
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <span class="font-medium text-gray-700">${t.from}</span>
+                            <svg class="text-indigo-500" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/></svg>
+                            <span class="font-medium text-gray-700">${t.to}</span>
+                            <span class="font-bold text-lg text-indigo-600">${t.amount.toFixed(2)} ₽</span>
+                        </div>
+                    `).join('');
+                }
+            }
+
+            function generateAndShowReport() {
+                if (expenses.length === 0) {
+                    alert('Нет расходов для создания отчета.');
+                    return;
+                }
+                
+                // 1. Calculate final balances (same as in calculateAndRenderDebts)
+                const balances = participants.reduce((acc, p) => ({ ...acc, [p]: 0 }), {});
+                expenses.forEach(e => {
+                    if (e.participants.length > 0) {
+                        balances[e.paidBy] += e.amount;
+                        const share = e.amount / e.participants.length;
+                        e.participants.forEach(p => { balances[p] -= share; });
+                    }
+                });
+
+                // 2. Separate debtors and creditors
+                const debtors = [], creditors = [];
+                Object.keys(balances).forEach(p => {
+                    if (balances[p] < -0.01) debtors.push({ person: p, amount: balances[p] });
+                    if (balances[p] > 0.01) creditors.push({ person: p, amount: balances[p] });
+                });
+
+                // 3. Calculate optimized transactions
+                const transactions = [];
+                while (debtors.length > 0 && creditors.length > 0) {
+                    const debtor = debtors[0], creditor = creditors[0];
+                    const amount = Math.min(-debtor.amount, creditor.amount);
+                    transactions.push({ from: debtor.person, to: creditor.person, amount });
+                    debtor.amount += amount;
+                    creditor.amount -= amount;
+                    if (Math.abs(debtor.amount) < 0.01) debtors.shift();
+                    if (Math.abs(creditor.amount) < 0.01) creditors.shift();
+                }
+
+                // 4. Generate the new, optimized report string
+                let reportString = 'Итоговый отчет по расходам\n============================\n\n';
+                if (transactions.length === 0) {
+                    reportString += '🎉 Все в расчете. Никто никому не должен.';
+                } else {
+                    reportString += 'Оптимизированные транзакции (кто кому должен):\n\n';
+                    transactions.forEach(t => {
+                        reportString += `${t.from} -> ${t.to}: ${t.amount.toFixed(2)} ₽\n`;
+                    });
+                }
+                
+                reportContent.textContent = reportString;
+                reportModal.classList.remove('hidden');
+            }
+            
+            // Event Handlers
+            addParticipantForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = participantNameInput.value.trim();
+                if (name && !participants.includes(name)) {
+                    participants.push(name);
+                    participants.sort();
+                    updateUI();
+                    participantNameInput.value = '';
+                } else if (participants.includes(name)) {
+                    alert('Такой участник уже есть в списке.');
+                }
+            });
+
+            participantsListDiv.addEventListener('click', (e) => {
+                const deleteBtn = e.target.closest('.delete-participant-btn');
+                if (deleteBtn) {
+                    const nameToDelete = deleteBtn.dataset.name;
+                    if (confirm(`Вы уверены, что хотите удалить "${nameToDelete}"? Все расходы, связанные с ним, будут удалены или изменены.`)) {
+                        participants = participants.filter(p => p !== nameToDelete);
+                        expenses = expenses.filter(ex => ex.paidBy !== nameToDelete);
+                        expenses.forEach(ex => {
+                            ex.participants = ex.participants.filter(p => p !== nameToDelete);
+                        });
+                        expenses = expenses.filter(ex => ex.participants.length > 0);
+                        updateUI();
+                    }
+                }
+            });
+
+            expenseForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const formErrorDiv = document.getElementById('form-error');
+                formErrorDiv.classList.add('hidden');
+                const description = document.getElementById('description').value;
+                const amount = parseFloat(document.getElementById('amount').value);
+                const paidBy = document.getElementById('paidBy').value;
+                const participantsChecked = Array.from(document.querySelectorAll('#participants-checkboxes input:checked')).map(cb => cb.value);
+                if (!description.trim() || !amount || amount <= 0 || !paidBy || participantsChecked.length === 0) {
+                    formErrorDiv.textContent = 'Пожалуйста, заполните все поля корректно.';
+                    formErrorDiv.classList.remove('hidden');
+                    return;
+                }
+                expenses.push({ id: Date.now(), description, amount, paidBy, participants: participantsChecked });
+                expenseForm.reset();
+                selectAllParticipantsCheckboxes();
+                updateUI();
+            });
+
+            expensesListDiv.addEventListener('click', (e) => {
+                const deleteBtn = e.target.closest('.delete-expense-btn');
+                if (deleteBtn) {
+                    const idToDelete = parseInt(deleteBtn.dataset.id, 10);
+                    expenses = expenses.filter(exp => exp.id !== idToDelete);
+                    updateUI();
+                }
+            });
+
+            document.getElementById('select-all').addEventListener('click', selectAllParticipantsCheckboxes);
+            document.getElementById('deselect-all').addEventListener('click', () => {
+                 document.querySelectorAll('#participants-checkboxes input[type="checkbox"]').forEach(cb => cb.checked = false);
+            });
+
+            exportReportBtn.addEventListener('click', generateAndShowReport);
+            closeModalBtn.addEventListener('click', () => reportModal.classList.add('hidden'));
+            
+            copyReportBtn.addEventListener('click', () => {
+                const textToCopy = reportContent.textContent;
+                const textArea = document.createElement('textarea');
+                
+                textArea.style.position = 'fixed';
+                textArea.style.top = 0;
+                textArea.style.left = 0;
+                textArea.style.width = '1px';
+                textArea.style.height = '1px';
+                textArea.style.padding = 0;
+                textArea.style.border = 'none';
+                textArea.style.outline = 'none';
+                textArea.style.boxShadow = 'none';
+                textArea.style.background = 'transparent';
+
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    const successful = document.execCommand('copy');
+                    if (successful) {
+                        copyReportBtn.textContent = 'Скопировано!';
+                        setTimeout(() => { copyReportBtn.textContent = 'Копировать'; }, 2000);
+                    } else {
+                         alert('Не удалось скопировать отчет.');
+                    }
+                } catch (err) {
+                    console.error('Не удалось скопировать: ', err);
+                    alert('Ошибка при копировании отчета.');
+                }
+                document.body.removeChild(textArea);
+            });
+            
+            // --- Initialization ---
+            updateUI();
+        });
+    </script>
+</body>
+</html>
+
